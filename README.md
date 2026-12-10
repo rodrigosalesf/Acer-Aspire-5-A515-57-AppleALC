@@ -1,5 +1,7 @@
 # Acer Aspire 5 A515-57 — AppleALC
 
+![Acer Aspire 5 A515-57 — Realtek ALC256, Layout 58 and RC4](banner.png)
+
 [🇧🇷 Português](README.pt-BR.md) · [Test results](TESTS.md) · [License](LICENSE.txt)
 
 ![Acer](https://img.shields.io/badge/Acer-A515--57-83b81a)
@@ -30,6 +32,21 @@ An unofficial, hardware-specific AppleALC patch set for the Hackintosh community
 - Custom layout 58 based on upstream ALC256 layout 56: separate digital input route, remove inherited analog input DSP, add IdleTimeout=5000 in RC4.
 
 RC4 was tested on one laptop and installed on internal EFI. Other configurations, macOS releases, HDMI audio, sleep/wake and every headset are not qualified.
+
+## Companion project — TGLDmic-Enhanced
+
+[![TGLDmic-Enhanced](https://img.shields.io/badge/TGLDmic--Enhanced-v1.0.0-238636)](https://github.com/rodrigosalesf/TGLDmic-Enhanced/releases/tag/v1.0.0)
+
+For this Acer's built-in digital microphone, we also developed **[TGLDmic-Enhanced](https://github.com/rodrigosalesf/TGLDmic-Enhanced)**, a separate kernel extension and CoreAudio HAL plug-in for Intel Smart Sound Technology (SST), using Sound Open Firmware (SOF).
+
+| Project | Responsibility |
+| --- | --- |
+| AppleALC Layout 58 (this repository) | Speakers, headphone output and analog Combo Jack route |
+| TGLDmic-Enhanced | Internal digital microphone capture via Intel SST |
+
+The companion project provides 48 kHz stereo capture, manual Siri and Dictation on the reference configuration. Hands-free "Hey Siri" is not qualified. Its v1.0.0 documentation records original validation with layout 56; coexistence with layout 58 was observed later on this laptop. It is not required for analog output alone.
+
+**[Download TGLDmic-Enhanced v1.0.0](https://github.com/rodrigosalesf/TGLDmic-Enhanced/releases/tag/v1.0.0)** · [Installation guide](https://github.com/rodrigosalesf/TGLDmic-Enhanced/blob/main/docs/INSTALL-ACER.md) · [Project documentation](https://github.com/rodrigosalesf/TGLDmic-Enhanced)
 
 ## Download and install
 
