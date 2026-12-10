@@ -1,5 +1,7 @@
 # Acer Aspire 5 A515-57 — AppleALC
 
+![Acer Aspire 5 A515-57 — Realtek ALC256, Layout 58 e RC4](banner.png)
+
 [🇺🇸 English](README.md) · [Resultados dos testes](TESTS.md) · [Licença](LICENSE.txt)
 
 ![Acer](https://img.shields.io/badge/Acer-A515--57-83b81a)
@@ -31,6 +33,21 @@ Contribuição não oficial para a comunidade Hackintosh, desenvolvida especific
 
 RC4 testada em um notebook e instalada na EFI interna. Outras configurações, versões do macOS, áudio HDMI, suspensão e todos os modelos de headset não foram qualificados.
 
+## Projeto complementar — TGLDmic-Enhanced
+
+[![TGLDmic-Enhanced](https://img.shields.io/badge/TGLDmic--Enhanced-v1.0.0-238636)](https://github.com/rodrigosalesf/TGLDmic-Enhanced/releases/tag/v1.0.0)
+
+Para o microfone digital interno deste Acer, desenvolvemos também o **[TGLDmic-Enhanced](https://github.com/rodrigosalesf/TGLDmic-Enhanced)**, projeto independente composto por uma kext e um plug-in CoreAudio HAL para Intel Smart Sound Technology (SST), com Sound Open Firmware (SOF).
+
+| Projeto | Responsabilidade |
+| --- | --- |
+| AppleALC Layout 58 (este repositório) | Alto-falantes, saída de fone e rota analógica do Combo Jack |
+| TGLDmic-Enhanced | Captura do microfone digital interno pelo Intel SST |
+
+O projeto complementar oferece captura estéreo de 48 kHz, Siri manual e Ditado na configuração de referência. A ativação por voz "E aí, Siri" não está validada. A documentação da versão v1.0.0 do TGLDmic registra a validação original com layout 56; a coexistência com layout 58 foi observada posteriormente neste notebook. Não se trata de uma dependência obrigatória para usar apenas as saídas analógicas.
+
+**[Baixar TGLDmic-Enhanced v1.0.0](https://github.com/rodrigosalesf/TGLDmic-Enhanced/releases/tag/v1.0.0)** · [Guia de instalação](https://github.com/rodrigosalesf/TGLDmic-Enhanced/blob/main/docs/INSTALL-ACER.md) · [Documentação em português](https://github.com/rodrigosalesf/TGLDmic-Enhanced/blob/main/README.pt-BR.md)
+
 ## Download e instalação
 
 **[Baixar RC4 testada](https://github.com/rodrigosalesf/Acer-Aspire-5-A515-57-AppleALC/actions/runs/48584149046/artifacts/16423673444)** (artefato temporário do GitHub Actions; pode exigir login). Extraia o pacote, confira o ZIP interno com SHA256.txt e extraia AppleALC.kext.
@@ -60,6 +77,6 @@ Conjunto de patches sobre o AppleALC original, não um driver independente. O [w
 
 ## Créditos e contribuição
 
-Projeto original: [Acidanthera / AppleALC](https://github.com/acidanthera/AppleALC), vit9696 (desenvolvedor original), toleda, Mirone e autores de layouts, Andrey1970AppleLife and vandroiy2013 (base de codecs) e [todos os colaboradores originais](https://github.com/acidanthera/AppleALC#credits). Dependências: [Lilu](https://github.com/acidanthera/Lilu), [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg).
+Projeto original: [Acidanthera / AppleALC](https://github.com/acidanthera/AppleALC), vit9696 (desenvolvedor original), toleda, Mirone e autores de layouts, Andrey1970AppleLife e vandroiy2013 (base de codecs) e [todos os colaboradores originais](https://github.com/acidanthera/AppleALC#credits). Dependências: [Lilu](https://github.com/acidanthera/Lilu), [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg).
 
 Adaptação e testes no Acer: [rodrigosalesf](https://github.com/rodrigosalesf). Licença BSD-3-Clause original preservada em [LICENSE.txt](LICENSE.txt). Projeto independente, sem endosso da Acer, Apple ou Acidanthera. Relatos e contribuições são bem-vindos; remova números de série, UUIDs, MACs e credenciais. Nenhuma nova revisão RC planejada.
