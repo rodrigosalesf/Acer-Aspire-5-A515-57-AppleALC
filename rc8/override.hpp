@@ -11,7 +11,7 @@ template<class T> struct Local {
 };
 
 static OSData *prepend(OSData *data) {
-    auto result = OSData::withBytes(power, sizeof(power));
+    OSData *result = OSData::withBytes(power, sizeof(power));
     if (result && !result->appendBytes(data->getBytesNoCopy(), data->getLength())) {
         result->release();
         return nullptr;

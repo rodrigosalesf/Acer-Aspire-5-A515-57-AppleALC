@@ -21,10 +21,10 @@ O [relato da SimpleHDA nº 6](https://github.com/laobamac/SimpleHDA/issues/6) de
 1. Preserve a EFI funcional. Use somente uma cópia de teste em USB com a mesma SimpleHDA, TGLDmic e demais extensões. Confira SHA256.txt antes de extrair o ZIP Release. Substitua apenas a AppleALC da cópia. Mantenha o layout 58. Comece com alcrc8=0 sem alcrc7.
 2. Compare com alcrc8=1 em nova inicialização. Mantenha fonte de energia, brilho, periféricos e carga de trabalho iguais. Em cada modo, colete uma janela de cinco minutos em repouso antes da suspensão e outra após cada um de três ciclos de suspensão e retorno. Aguarde a estabilização após parar o áudio. Nomeie as janelas na ordem de coleta.
 3. Em cada retorno, verifique o primeiro som, ambos os canais dos alto-falantes, volume, mudo, fone TRS, headset TRRS com microfone, retorno ao alto-falante ao desconectar, microfone digital, entrada analógica e gravação durante reprodução. Observe atrasos, silêncio, estalos e cortes. Repita um ciclo com o headset conectado. Se perder áudio, volte à EFI estável.
-4. Execute o comando a partir da raiz do repositório com o caminho para o arquivo de UUID extraído do artefato. Use 0 no controle e 1 na candidata.
+4. Execute o comando na pasta extraída do artefato, ao lado de Release.uuid. Use 0 no controle e 1 na candidata.
 
 ```sh
-python3 scripts/rc8_check.py live 1 /caminho/Release.uuid
+python3 rc8_check.py live 1 Release.uuid
 ```
 
 O script lê o registro e o UUID, usa sudo para powermetrics e salva apenas um JSON resumido na pasta pessoal. Nenhuma mudança na EFI. A coleta não inicia suspensão nem toca som. O modo replay processa gravações antigas, sem validar a ativação.

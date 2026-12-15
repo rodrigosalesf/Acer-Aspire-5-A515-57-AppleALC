@@ -7,7 +7,8 @@ on:
       - '.github/workflows/build-rc8.yml'
       - 'rc7/**'
       - 'rc8/**'
-      - 'tests/rc8_policy.cpp'
+      - 'tests/**'
+      - 'scripts/rc8_check.py'
       - 'scripts/rc7*.py'
       - 'scripts/check_combo_jack.py'
       - 'scripts/rc5.py'
@@ -49,6 +50,10 @@ jobs:
           cp "$GITHUB_WORKSPACE"/rc8/*.hpp AppleALC/
           clang++ -std=c++14 -Wall -Wextra -Werror "$GITHUB_WORKSPACE/tests/rc8_policy.cpp" -o "$work/policy8"
           "$work/policy8"
+          clang++ -std=c++14 -Wall -Wextra -Werror -fsanitize=address,undefined "$GITHUB_WORKSPACE/tests/rc8_registry.cpp" -o "$work/registry8"
+          "$work/registry8"
+          PYTHONPATH="$GITHUB_WORKSPACE/scripts" python3 "$GITHUB_WORKSPACE/tests/rc8_check_test.py"
+          cp "$GITHUB_WORKSPACE/scripts/rc8_check.py" "$GITHUB_WORKSPACE/docs/rc8/STATUS.md" "$GITHUB_WORKSPACE/dist/"
           clang++ -std=c++14 -Wall -Wextra -Werror "$GITHUB_WORKSPACE/tests/rc7.cpp" -o "$work/test"
           "$work/test"
           python3 "$GITHUB_WORKSPACE/tests/replay_wake.py" AppleALC/kern_alc.cpp
