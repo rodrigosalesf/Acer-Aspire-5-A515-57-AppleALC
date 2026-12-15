@@ -1,0 +1,107 @@
+name: Build Layout 58 RC7 combo jack recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [layout58-rc7-smart-power-management]
+    paths:
+      - '.github/workflows/build-rc7.yml'
+      - 'rc7/**'
+      - 'tests/**'
+      - 'scripts/check_combo_jack.py'
+      - 'scripts/rc5.py'
+      - 'scripts/rc3.py'
+      - 'scripts/rc4.py'
+      - 'ALC256-Acer-Layout58-RC2.patch'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          work="$RUNNER_TEMP/acer-rc7"
+          mkdir -p "$work" "$GITHUB_WORKSPACE/dist"
+          fetch_repo() {
+            git init "$2"
+            git -C "$2" fetch --depth 1 "$1" "$3"
+            git -C "$2" checkout --detach FETCH_HEAD
+            test "$(git -C "$2" rev-parse HEAD)" = "$3"
+          }
+          fetch_repo https://github.com/acidanthera/AppleALC.git "$work/AppleALC" ff01db21749271916d44605503499ceaa61d94b2
+          fetch_repo https://github.com/acidanthera/MacKernelSDK.git "$work/MacKernelSDK" 3f750085caa17ec3a7880f11c11bf4f48cd6a164
+          fetch_repo https://github.com/acidanthera/Lilu.git "$work/Lilu" 05001c3997eb2d7f342ebf006068702732710e37
+          cd "$work/AppleALC"
+          git apply --check "$GITHUB_WORKSPACE/ALC256-Acer-Layout58-RC2.patch"
+          git apply "$GITHUB_WORKSPACE/ALC256-Acer-Layout58-RC2.patch"
+          git apply --check "$GITHUB_WORKSPACE/rc7/wake.patch"
+          git apply "$GITHUB_WORKSPACE/rc7/wake.patch"
+          cp "$GITHUB_WORKSPACE/rc7/policy.hpp" AppleALC/
+          clang++ -std=c++14 -Wall -Wextra -Werror "$GITHUB_WORKSPACE/tests/rc7.cpp" -o "$work/test"
+          "$work/test"
+          clang++ --analyze -std=c++14 -Xanalyzer -analyzer-output=text "$GITHUB_WORKSPACE/tests/rc7.cpp"
+          git diff --check
+          layout=Resources/ALC256/layout58.xml
+          shasum -a 256 Resources/ALC256/Platforms58.xml Resources/PinConfigs.kext/Contents/Info.plist > "$work/preserved.sha"
+          if python3 "$GITHUB_WORKSPACE/scripts/rc3.py" "$layout" --check; then
+            echo "Expected RC2 to retain the inherited input DSP"; exit 1
+          fi
+          python3 "$GITHUB_WORKSPACE/scripts/rc3.py" "$layout"
+          python3 "$GITHUB_WORKSPACE/scripts/rc3.py" "$layout" --check
+          python3 "$GITHUB_WORKSPACE/scripts/rc4.py" "$layout" --references
+          if python3 "$GITHUB_WORKSPACE/scripts/rc4.py" "$layout" --check; then
+            echo "Expected RC3 to lack IdleTimeout"; exit 1
+          fi
+          python3 "$GITHUB_WORKSPACE/scripts/rc4.py" "$layout"
+          python3 "$GITHUB_WORKSPACE/scripts/rc4.py" "$layout" --check
+          python3 "$GITHUB_WORKSPACE/scripts/rc3.py" "$layout" --check
+          shasum -a 256 -c "$work/preserved.sha"
+          # Reproduce RC5 regression on a separate fixture, not the production resources.
+          mkdir -p "$work/rc5-fixture"
+          cp "$layout" Resources/ALC256/Platforms58.xml "$work/rc5-fixture/"
+          python3 "$GITHUB_WORKSPACE/scripts/rc5.py" "$work/rc5-fixture/layout58.xml"
+          if python3 "$GITHUB_WORKSPACE/scripts/check_combo_jack.py" "$work/rc5-fixture/layout58.xml" > "$work/regression.log" 2>&1; then
+            echo "RC5 unexpectedly passes headset contract"; exit 1
+          fi
+          grep -F 'Headset capture route missing' "$work/regression.log"
+          python3 "$GITHUB_WORKSPACE/scripts/check_combo_jack.py" "$layout"
+          shasum -a 256 -c "$work/preserved.sha"
+          plutil -lint Resources/ALC256/Info.plist Resources/ALC256/layout58.xml Resources/ALC256/Platforms58.xml Resources/PinConfigs.kext/Contents/Info.plist
+          ditto "$work/MacKernelSDK" "$work/Lilu/MacKernelSDK"
+          ditto "$work/MacKernelSDK" "$work/AppleALC/MacKernelSDK"
+          cd "$work/Lilu"
+          xcodebuild -jobs 2 -project Lilu.xcodeproj -configuration Debug -arch x86_64 SYMROOT="$work/Lilu/build" build
+          ditto "$work/Lilu/build/Debug/Lilu.kext" "$work/AppleALC/Lilu.kext"
+          cd "$work/AppleALC"
+          dist="$GITHUB_WORKSPACE/dist"
+          shasum -a 256 "$layout" Resources/ALC256/Platforms58.xml Resources/PinConfigs.kext/Contents/Info.plist > "$dist/resources.sha"
+          echo "$GITHUB_SHA" > "$dist/revision.txt"
+          for config in Debug Release; do
+            xcodebuild -jobs 2 -project AppleALC.xcodeproj -configuration "$config" -arch x86_64 SYMROOT="$work/AppleALC/build" build 2>&1 | tee "$work/$config.log"
+            grep -E '(warning|error):' "$work/$config.log" > "$dist/$config-warnings.txt" || true
+            kext="$work/AppleALC/build/$config/AppleALC.kext"
+            plutil -lint "$kext/Contents/Info.plist"
+            bin="$kext/Contents/MacOS/AppleALC"
+            xcrun lipo "$bin" -verify_arch x86_64
+            xcrun dwarfdump --uuid "$bin" > "$dist/$config.uuid"
+            strings "$bin" > "$work/strings"
+            grep -F alcrc7 "$work/strings"
+            shasum -a 256 -c "$dist/resources.sha"
+            zip="$dist/AppleALC-Layout58-RC7-$config.zip"
+            ditto -c -k --keepParent "$kext" "$zip"
+            unzip -tq "$zip"
+            unzip -p "$zip" AppleALC.kext/Contents/MacOS/AppleALC | cmp - "$bin"
+          done
+          cd "$dist"
+          shasum -a 256 *.zip > SHA256.txt
+          shasum -a 256 -c SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppleALC-Layout58-RC7
+          path: dist/
+          if-no-files-found: error
