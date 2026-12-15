@@ -1,0 +1,64 @@
+--- a/AppleALC/kern_alc.cpp
++++ b/AppleALC/kern_alc.cpp
+@@ -33,12 +33,17 @@
+ }
+ 
+ static uint32_t acerPowerMode;
++static bool acerRecovery;
+ 
+ void AlcEnabler::init() {
+ 	uint32_t mode = 0;
+-	if (static_cast<uint32_t>(getKernelVersion()) == 25 &&
+-		lilu_get_boot_args("alcrc7", &mode, sizeof(mode)) && mode <= 3)
+-		acerPowerMode = mode;
++	if (static_cast<uint32_t>(getKernelVersion()) == 25) {
++		// Explicit RC8 control or treatment never stacks with the RC7 EAPD delay.
++		if (lilu_get_boot_args("alcrc8", &mode, sizeof(mode)))
++			acerRecovery = mode == 1;
++		else if (lilu_get_boot_args("alcrc7", &mode, sizeof(mode)) && mode <= 3)
++			acerPowerMode = mode;
++	}
+ 
+ 
+ 	lilu.onPatcherLoadForce(
+@@ -716,6 +721,8 @@
+ 		SYSLOG("alc", "AcerRC7 event %u count %u", static_cast<unsigned>(event), count);
+ }
+ }
++
++#include "override.hpp"
+ 
+ IOReturn AlcEnabler::performPowerChange(IOService *hdaDriver, uint32_t from, uint32_t to, unsigned int *timer) {
+ 	IOReturn ret = FunctionCast(performPowerChange, callbackAlc->orgPerformPowerChange)(hdaDriver, from, to, timer);
+@@ -810,6 +817,11 @@
+ 						continue;
+ 					}
+ 
++					if (acerRecovery && analogCodec == 0x10ec0256 && analogLayout == 58 &&
++						orgPerformPowerChange && orgInitializePinConfig &&
++						AcerRC8::publish(hdaCodec, configDevice, config, appleLayout))
++						break;
++
+ 					auto newConfigCollection = config->copyCollection();
+ 					auto newConfig = OSDynamicCast(OSDictionary, newConfigCollection);
+ 					const OSObject *newConfigObj  = OSDynamicCast(OSObject, newConfigCollection);
+@@ -838,7 +850,6 @@
+ 					auto arr = OSArray::withObjects(&objForArr, 1);
+ 					if (arr != nullptr) {
+ 						configDevice->setProperty("HDAConfigDefault", arr);
+-						newConfig->retain();
+ 						arr->release();
+ 					}
+ 
+@@ -871,9 +882,9 @@
+ 						hdaCodec->setProperty("HDAConfigDefault", arr);
+ 						hdaCodec->setProperty("alc-pinconfig-status", kOSBooleanTrue);
+ 						arr->release();
+-					} else {
+-						newConfig->release();
+ 					}
++					// withObjects retained its entry. Balance the second copy on either path.
++					newConfig->release();
+ 
+ 					break;
+ 				}
