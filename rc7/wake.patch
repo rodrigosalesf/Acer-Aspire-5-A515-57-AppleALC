@@ -1,0 +1,87 @@
+--- a/AppleALC/kern_alc.cpp
++++ b/AppleALC/kern_alc.cpp
+@@ -32,7 +32,14 @@
+ 		PANIC("alc", "Failed to assign alc callback");
+ }
+ 
++static uint32_t acerPowerMode;
++
+ void AlcEnabler::init() {
++	uint32_t mode = 0;
++	if (static_cast<uint32_t>(getKernelVersion()) == 25 &&
++		lilu_get_boot_args("alcrc7", &mode, sizeof(mode)) && mode <= 3)
++		acerPowerMode = mode;
++
+ 
+ 	lilu.onPatcherLoadForce(
+ 	[](void *user, KernelPatcher &patcher) {
+@@ -669,6 +676,47 @@
+ }
+ 
+ #ifdef HAVE_ANALOG_AUDIO
++#include "policy.hpp"
++namespace AcerRC7 {
++static uint32_t number(IORegistryEntry *entry, const char *key) {
++	auto n = entry ? OSDynamicCast(OSNumber, entry->getProperty(key)) : nullptr;
++	return n && n->unsigned64BitValue() <= 0xffffffffULL ? n->unsigned32BitValue() : 0;
++}
++static uint32_t word(IORegistryEntry *entry, const char *key) {
++	auto data = entry ? OSDynamicCast(OSData, entry->getProperty(key)) : nullptr;
++	uint32_t v = 0;
++	if (data && data->getLength() == sizeof(v) && data->getBytesNoCopy())
++		memcpy(&v, data->getBytesNoCopy(), sizeof(v));
++	return v;
++}
++static bool eligible(IOService *codec) {
++	// The live override must consist solely of RC6's speaker EAPD write.
++	auto list = OSDynamicCast(OSArray, codec->getProperty("HDAConfigDefault"));
++	if (!list || list->getCount() != 1) return false;
++	auto cfg = OSDynamicCast(OSDictionary, list->getObject(0));
++	if (!cfg) return false;
++	auto data = OSDynamicCast(OSData, cfg->getObject("ConfigData"));
++	const uint8_t expected[] = {0x01, 0x47, 0x0c, 0x02};
++	if (!data || data->getLength() != sizeof(expected) || !data->getBytesNoCopy() ||
++		memcmp(data->getBytesNoCopy(), expected, sizeof(expected))) return false;
++	auto function = codec->getParentEntry(gIOServicePlane);
++	auto driver = function ? function->getParentEntry(gIOServicePlane) : nullptr;
++	auto device = driver ? driver->getParentEntry(gIOServicePlane) : nullptr;
++	auto controller = device ? device->getParentEntry(gIOServicePlane) : nullptr;
++	auto pci = controller ? controller->getParentEntry(gIOServicePlane) : nullptr;
++	return target(number(device, "IOHDACodecVendorID"), number(function, "IOHDACodecFunctionSubsystemID"),
++		word(pci, "alc-layout-id"), (word(pci, "device-id") << 16) | word(pci, "vendor-id"),
++		(word(pci, "subsystem-id") << 16) | word(pci, "subsystem-vendor-id"));
++}
++enum Event { IdleDeferred, Replay, ReplayError, TransitionError, EventCount };
++static void record(Event event) {
++	static uint32_t counters[EventCount];
++	uint32_t count = __atomic_add_fetch(&counters[event], 1U, __ATOMIC_RELAXED);
++	if (count && !(count & (count - 1)))
++		SYSLOG("alc", "AcerRC7 event %u count %u", static_cast<unsigned>(event), count);
++}
++}
++
+ IOReturn AlcEnabler::performPowerChange(IOService *hdaDriver, uint32_t from, uint32_t to, unsigned int *timer) {
+ 	IOReturn ret = FunctionCast(performPowerChange, callbackAlc->orgPerformPowerChange)(hdaDriver, from, to, timer);
+ 
+@@ -684,11 +732,21 @@
+ 				   safeString(hdaDriver->getName()), safeString(hdaCodec->getName()), from, to, pin, sleep);
+ 
+ 			if (pin) {
++				const uint32_t mode = acerPowerMode && callbackAlc->orgInitializePinConfig &&
++					(sleep || to == ALCAudioDeviceSleep) && AcerRC7::eligible(hdaCodec) ? acerPowerMode : 0;
++				if ((mode & 2) && ret != kIOReturnSuccess)
++					AcerRC7::record(AcerRC7::TransitionError);
+ 				if (to == ALCAudioDeviceSleep) {
+ 					hdaCodec->setProperty("alc-sleep-status", kOSBooleanTrue);
+ 				} else if (sleep && (to == ALCAudioDeviceIdle || to == ALCAudioDeviceActive)) {
++					// Keep the existing pending bit until first active engine or RC6 fallback.
++					if (mode && AcerRC7::defer(mode, from, to, ret == kIOReturnSuccess, timer && *timer == 0)) {
++						if (mode & 2) AcerRC7::record(AcerRC7::IdleDeferred);
++						return ret;
++					}
+ 					DBGLOG("alc", "power change %s at %s forcing wake verbs", safeString(hdaDriver->getName()), safeString(hdaCodec->getName()));
+ 					auto forceRet = FunctionCast(initializePinConfig, callbackAlc->orgInitializePinConfig)(hdaCodec, hdaCodec);
++					if (mode & 2) AcerRC7::record(forceRet == kIOReturnSuccess ? AcerRC7::Replay : AcerRC7::ReplayError);
+ 					SYSLOG_COND(forceRet != kIOReturnSuccess, "alc", "power change %s at %s forcing wake returned %08X",
+ 								safeString(hdaDriver->getName()), safeString(hdaCodec->getName()), forceRet);
+ 					hdaCodec->setProperty("alc-sleep-status", kOSBooleanFalse);
