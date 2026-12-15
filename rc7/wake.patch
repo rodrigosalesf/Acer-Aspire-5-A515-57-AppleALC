@@ -75,7 +75,7 @@
  					hdaCodec->setProperty("alc-sleep-status", kOSBooleanTrue);
  				} else if (sleep && (to == ALCAudioDeviceIdle || to == ALCAudioDeviceActive)) {
 +					// Keep the existing pending bit until first active engine or RC6 fallback.
-+					if (mode && AcerRC7::defer(mode, from, to, ret == kIOReturnSuccess, timer && *timer == 0)) {
++					if (mode && AcerRC7::defer(mode, from, to, ret == kIOReturnSuccess, ret == kIOReturnSuccess && timer && *timer == 0)) {
 +						if (mode & 2) AcerRC7::record(AcerRC7::IdleDeferred);
 +						return ret;
 +					}

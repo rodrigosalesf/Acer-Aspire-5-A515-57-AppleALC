@@ -1,4 +1,4 @@
-name: Build Layout 58 RC7 combo jack recovery
+name: Build Layout 58 RC7 smart audio power
 on:
   workflow_dispatch:
   push:
@@ -7,6 +7,7 @@ on:
       - '.github/workflows/build-rc7.yml'
       - 'rc7/**'
       - 'tests/**'
+      - 'scripts/rc7*.py'
       - 'scripts/check_combo_jack.py'
       - 'scripts/rc5.py'
       - 'scripts/rc3.py'
@@ -44,6 +45,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/rc7/policy.hpp" AppleALC/
           clang++ -std=c++14 -Wall -Wextra -Werror "$GITHUB_WORKSPACE/tests/rc7.cpp" -o "$work/test"
           "$work/test"
+          python3 "$GITHUB_WORKSPACE/tests/replay_wake.py" AppleALC/kern_alc.cpp
+          PYTHONPATH="$GITHUB_WORKSPACE/scripts" python3 "$GITHUB_WORKSPACE/tests/rc7_report_test.py"
+          python3 -m py_compile "$GITHUB_WORKSPACE"/scripts/rc7*.py
           clang++ --analyze -std=c++14 -Xanalyzer -analyzer-output=text "$GITHUB_WORKSPACE/tests/rc7.cpp"
           git diff --check
           layout=Resources/ALC256/layout58.xml
