@@ -18,7 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Build and validate
@@ -83,7 +83,8 @@ jobs:
           ditto "$work/Lilu/build/Debug/Lilu.kext" "$work/AppleALC/Lilu.kext"
           cd "$work/AppleALC"
           dist="$GITHUB_WORKSPACE/dist"
-          shasum -a 256 "$layout" Resources/ALC256/Platforms58.xml Resources/PinConfigs.kext/Contents/Info.plist > "$dist/resources.sha"
+          cp "$layout" "$work/original.xml"
+          cp "$work/preserved.sha" "$dist/resources.sha"
           echo "$GITHUB_SHA" > "$dist/revision.txt"
           for config in Debug Release; do
             xcodebuild -jobs 2 -project AppleALC.xcodeproj -configuration "$config" -arch x86_64 SYMROOT="$work/AppleALC/build" build 2>&1 | tee "$work/$config.log"
@@ -96,6 +97,8 @@ jobs:
             strings "$bin" > "$work/strings"
             grep -F alcrc7 "$work/strings"
             shasum -a 256 -c "$dist/resources.sha"
+            python3 "$GITHUB_WORKSPACE/scripts/rc7_resources.py" "$work/original.xml" "$layout" "$bin" | tee "$dist/$config-resources.txt"
+            cat "$dist/$config.uuid"
             zip="$dist/AppleALC-Layout58-RC7-$config.zip"
             ditto -c -k --keepParent "$kext" "$zip"
             unzip -tq "$zip"
@@ -103,6 +106,7 @@ jobs:
           done
           cd "$dist"
           shasum -a 256 *.zip > SHA256.txt
+          cat SHA256.txt
           shasum -a 256 -c SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
