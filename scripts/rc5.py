@@ -23,7 +23,7 @@ def refs(layout, platform):
     return ref, maps[0]
 
 def nodes(group):
-    return [[n['NodeID'] for n in route] for route in group]
+    return [[n['NodeID'] for n in route] for endpoint in group for route in endpoint]
 
 def verify_output_only(layout, platform):
     ref, pm = refs(layout, platform)
