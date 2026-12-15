@@ -37,8 +37,8 @@ A comparação em LINUX-COMPARISON.md precede as decisões abaixo. Cada linha se
 | RC7.31 | Escopo | IMPLEMENTED | IDs, bytes de wake, layout e sistema restritos | Testes negativos de identidade | [TEST-MATRIX](TEST-MATRIX.md) | 885ae29 + 7876766 |
 | RC7.32 | Concorrência | HARDWARE_PENDING | Política pura, contadores atômicos e ciclo original | Oito threads locais. Estressar duplex físico | [TEST-MATRIX](TEST-MATRIX.md) | 885ae29 + 7876766 |
 | RC7.33 | Configuração | IMPLEMENTED | Modos 0 a 3 e fallback | Testar seleção pelo boot | [TEST-MATRIX](TEST-MATRIX.md) | 885ae29 + 7876766 |
-| RC7.34 | Regressão | IMPLEMENTED | RC5 rejeitada em cópia pelo contrato existente | Testar fones fisicamente | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
+| RC7.34 | Regressão | CI_VERIFIED | RC5 rejeitada em cópia pelo contrato existente | Testar fones fisicamente | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
 | RC7.35 | Análise | IMPLEMENTED | Compilação estrita da política e Clang Analyzer | Auditar warnings das dependências | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
 | RC7.36 | Benchmark | IMPLEMENTED | Coletores e estatísticas separados por domínio | Validar Ubuntu e três séries por grupo | [BENCHMARKS](BENCHMARKS.md) | 7876766 |
-| RC7.37 | Pacotes | IMPLEMENTED | Workflow Intel com ZIP, UUID e SHA256 | Conferir STATUS e UUID carregado | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
+| RC7.37 | Pacotes | CI_VERIFIED | Workflow Intel com ZIP, UUID e SHA256 | Conferir STATUS e UUID carregado | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
 | RC7.38 | Aceitação | HARDWARE_PENDING | Procedimento USB e rollback documentados | Completar matriz física | [TEST-MATRIX](TEST-MATRIX.md) | 7876766 |
